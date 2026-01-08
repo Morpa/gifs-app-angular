@@ -17,14 +17,14 @@ export class SideMenuOptions {
   menuOption: MenuOption[] = [
     {
       icon: "fa-solid fa-chart-line",
-      label: "Populares",
-      subLabel: "Gifs populares",
+      label: "Viral",
+      subLabel: "Os GIFs do momento",
       route: "/dashboard/trending",
     },
     {
       icon: "fa-solid fa-magnifying-glass",
-      label: "Buscar",
-      subLabel: "Buscar gifs",
+      label: "Garimpar",
+      subLabel: "Ache aquele GIF especial",
       route: "/dashboard/search",
     },
   ]

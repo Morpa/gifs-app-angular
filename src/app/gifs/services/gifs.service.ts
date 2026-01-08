@@ -1,5 +1,6 @@
 import { HttpClient } from "@angular/common/http"
 import { Injectable, inject, signal } from "@angular/core"
+import { map } from "rxjs"
 import { environment } from "@/environments/environment"
 import type { Gif } from "../interfaces/gif.interface"
 import type { GiphyResponse } from "../interfaces/giphy.interfaces"
@@ -29,5 +30,20 @@ export class GifsService {
         this.trendingGifs.set(gifs)
         this.trendGifsLoading.set(false)
       })
+  }
+
+  searchGifs(query: string) {
+    return this.http
+      .get<GiphyResponse>(`${environment.giphyUrl}/gifs/search`, {
+        params: {
+          api_key: environment.apiKey,
+          limit: 20,
+          q: query,
+        },
+      })
+      .pipe(
+        map(({ data }) => data),
+        map((item) => GifMapper.mapGiphyItemsToGifArray(item)),
+      )
   }
 }
