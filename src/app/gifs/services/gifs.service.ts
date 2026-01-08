@@ -1,10 +1,19 @@
 import { HttpClient } from "@angular/common/http"
-import { Injectable, inject, signal } from "@angular/core"
-import { map } from "rxjs"
+import { computed, effect, Injectable, inject, signal } from "@angular/core"
+import { map, type Observable, tap } from "rxjs"
 import { environment } from "@/environments/environment"
 import type { Gif } from "../interfaces/gif.interface"
 import type { GiphyResponse } from "../interfaces/giphy.interfaces"
 import { GifMapper } from "../mapper/gif.mapper"
+
+const GIFS_KEY = "gifs"
+
+const loadFromLocalStorage = () => {
+  const gifsFromLocalStorage = localStorage.getItem(GIFS_KEY) ?? "{}"
+  const gifs = JSON.parse(gifsFromLocalStorage)
+
+  return gifs
+}
 
 @Injectable({ providedIn: "root" })
 export class GifsService {
@@ -13,9 +22,17 @@ export class GifsService {
   trendingGifs = signal<Gif[]>([])
   trendGifsLoading = signal(true)
 
+  searchHistory = signal<Record<string, Gif[]>>(loadFromLocalStorage())
+  searchHistoryKeys = computed(() => Object.keys(this.searchHistory()))
+
   constructor() {
     this.loadingTradingGifs()
   }
+
+  saveGifsToLocalStorage = effect(() => {
+    const historyString = JSON.stringify(this.searchHistory())
+    localStorage.setItem(GIFS_KEY, historyString)
+  })
 
   loadingTradingGifs() {
     this.http
@@ -32,7 +49,7 @@ export class GifsService {
       })
   }
 
-  searchGifs(query: string) {
+  searchGifs(query: string): Observable<Gif[]> {
     return this.http
       .get<GiphyResponse>(`${environment.giphyUrl}/gifs/search`, {
         params: {
@@ -44,6 +61,16 @@ export class GifsService {
       .pipe(
         map(({ data }) => data),
         map((item) => GifMapper.mapGiphyItemsToGifArray(item)),
+        tap((items) => {
+          this.searchHistory.update((history) => ({
+            ...history,
+            [query.toLocaleLowerCase()]: items,
+          }))
+        }),
       )
+  }
+
+  getHistoryGifs(query: string): Gif[] {
+    return this.searchHistory()[query] ?? []
   }
 }
